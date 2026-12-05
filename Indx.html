@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة الاختبارات المطورة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#172b3d;font-family:Tahoma,Arial}
+header{background:#153e68;color:white;text-align:center;padding:25px}
+header h1{margin:0 0 8px}
+main{max-width:950px;margin:30px auto;padding:15px}
+.hidden{display:none!important}
+.sections{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card,.question,.result{background:white;border:1px solid #d7e0e8;border-radius:8px;padding:22px;margin-bottom:16px}
+.card{text-align:center;cursor:pointer;transition:0.2s}
+.card:hover{border-color:#24649a;transform:translateY(-2px)}
+h2{color:#153e68;margin-top:0}
+button{background:#24649a;color:white;border:0;border-radius:6px;padding:12px 20px;font:inherit;cursor:pointer}
+button:hover{background:#1a4f7c}
+button.secondary{background:#e6edf4;color:#153e68}
+button.secondary:hover{background:#d6e2ee}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.progress{height:9px;background:#dce4ec;border-radius:99px;overflow:hidden;margin:15px 0}
+.progress div{height:100%;background:#24649a;width:0;transition:0.25s}
+.question-title{font-size:19px;line-height:1.9;margin-bottom:15px;font-weight:bold}
+.q-table{width:100%;border-collapse:collapse;margin:12px 0 16px;text-align:center;background:#fafbfd}
+.q-table th,.q-table td{border:1px solid #c7d4e0;padding:10px}
+.q-table th{background:#edf4f9;color:#153e68}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.option{border:1px solid #d7e0e8;border-radius:6px;padding:13px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.option:has(input:checked){background:#edf4f9;border-color:#24649a}
+.answer{width:100%;padding:13px;font:inherit;border:1px solid #bbb;border-radius:6px;margin:10px 0}
+canvas{width:100%;height:160px;background:white;border:1px dashed #789;border-radius:6px;touch-action:none}
+.tools{display:flex;gap:10px;margin:10px 0}
+.feedback{padding:14px;border-radius:6px;margin-top:12px;line-height:1.9}
+.good{background:#e5f5e9;color:#176334;border:1px solid #b5dfc0}
+.bad{background:#fff0ed;color:#a12b20;border:1px solid #f3c5bc}
+.result{text-align:center}
+.result strong{font-size:35px;color:#153e68;display:block;margin:8px 0}
+@media(max-width:600px){
+.sections,.options{grid-template-columns:1fr}
+.question{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>منصة الاختبارات</h1>
+<p>اختبر معلوماتك وراجع إجاباتك</p>
+</header>
+
+<main>
+
+<section id="home">
+<h2 style="text-align:center;margin-bottom:20px">اختر قسم الاختبار</h2>
+
+<div class="sections">
+<div class="card" onclick="start('main')">
+<h2>الاختبار</h2>
+<p>30 سؤالاً متنوعاً في دروس الرياضيات</p>
+<button>دخول الاختبار</button>
+</div>
+
+<div class="card" onclick="start('morning')">
+<h2>الاختبار الصباحي</h2>
+<p>30 سؤالاً تدريبياً إضافياً</p>
+<button>دخول الاختبار الصباحي</button>
+</div>
+</div>
+</section>
+
+<section id="exam" class="hidden">
+
+<div class="top">
+<button class="secondary" onclick="home()">الرئيسية</button>
+<h3 id="examTitle"></h3>
+</div>
+
+<div class="progress"><div id="bar"></div></div>
+<p id="counter"></p>
+
+<div id="questions"></div>
+
+<div class="tools">
+<button onclick="correctExam()">إنهاء الاختبار وتصحيح الإجابات</button>
+</div>
+
+<div id="result" class="result hidden"></div>
+
+</section>
+</main>
+
+<script>
+
+const tests={
+
+main:{
+title:"الاختبار",
+questions:[
+
+{type:"mc",q:"إذا قطعت سيارة 180 كيلومتراً في 3 ساعات بسرعة ثابتة، فما المسافة التي تقطعها في 5 ساعات؟",
+o:["240 كم","270 كم","300 كم","360 كم"],a:2,
+why:"السرعة 60 كم في الساعة، إذن 60 × 5 = 300."},
+
+{type:"mc",q:"أي علاقة تمثل تناسباً طردياً؟",
+o:["زيادة عدد المنتجات تزيد التكلفة بالسعر الثابت","زيادة السرعة تقلل الزمن للمسافة نفسها","زيادة عدد العمال تقلل الوقت دائماً","جميع ما سبق"],a:0,
+why:"عند ثبات سعر المنتج، زيادة العدد تزيد التكلفة بالنسبة نفسها."},
+
+{type:"mc",q:"إذا كانت النسبة بين عدد الطلاب والمعلمين 24 : 3، فما أبسط صورة لها؟",
+o:["6 : 1","8 : 1","4 : 1","12 : 1"],a:1,
+why:"نقسم الطرفين على 3 فنحصل على 8 : 1."},
+
+{type:"mc",q:"مثلث طول أحد أضلاعه 6 سم، وبعد التمدد أصبح 15 سم. ما معامل القياس؟",
+o:["2","2.5","3","4"],a:1,
+why:"15 ÷ 6 = 2.5."},
+
+{type:"mc",q:"ما قيمة 35% من 400؟",
+o:["100","120","140","160"],a:2,
+why:"35% من 400 = 140."},
+
+{type:"mc",q:"ما الكسر المكافئ للنسبة المئوية 60% في أبسط صورة؟",
+o:["2/5","3/5","4/5","1/5"],a:1,
+why:"60/100 تبسط إلى 3/5."},
+
+{type:"mc",q:"ارتفعت قراءة عداد من 20 إلى 50 خلال 5 ساعات. ما معدل التغير؟",
+o:["5","6","10","15"],a:1,
+why:"(50 - 20) ÷ 5 = 6 وحدات لكل ساعة."},
+
+{type:"mc",q:"شكلان متشابهان، معامل القياس من الشكل الأول إلى الثاني يساوي 4. إذا كان محيط الأول 12 سم، فما محيط الثاني؟",
+o:["16 سم","24 سم","36 سم","48 سم"],a:3,
+why:"12 × 4 = 48 سم."},
+
+{type:"essay",q:"اشترى متجر 6 أقلام بمبلغ 24 ريالاً. احسب ثمن 11 قلماً بالسعر نفسه.",
+a:["44","44 ريال"],why:"ثمن القلم 4 ريالات، وثمن 11 قلماً 44 ريالاً."},
+
+{type:"essay",q:"مستطيل طوله 8 سم وعرضه 5 سم. مددناه بمعامل قياس 2. احسب مساحة المستطيل الجديد.",
+a:["160","160 سم","160 سم مربع"],why:"الأبعاد الجديدة 16 و10، والمساحة 16 × 10 = 160 سم²."},
+
+{type:"mc",q:"تحرك قارب من مسافة 12 كم إلى 27 كم خلال 3 ساعات. ما معدل التغير؟",
+o:["4 كم/ساعة","5 كم/ساعة","9 كم/ساعة","15 كم/ساعة"],a:1,
+why:"معدل التغير = (27 − 12) ÷ 3 = 15 ÷ 3 = 5 كم/ساعة."},
+
+{type:"mc",q:"ما عامل مقياس تمدد يغيّر طول قطعة مستقيمة من 10 سم إلى 4 سم؟",
+o:["2.5","0.4","4","0.6"],a:1,
+why:"عامل المقياس = الطول الجديد ÷ الطول الأصلي = 4 ÷ 10 = 0.4."},
+
+{type:"mc",q:"ما ناتج حساب 1% من 450؟",
+o:["0.45","4.5","45","450"],a:1,
+why:"1% من 450 = 450 ÷ 100 = 4.5."},
+
+{type:"mc",q:"ما ناتج حساب 25% من 84 ذهنياً؟",
+o:["16","21","24","28"],a:1,
+why:"25% تعادل ربع (1/4)، و84 ÷ 4 = 21."},
+
+{type:"essay",q:"استعمل الجدول لإيجاد المعدل الثابت لتغير حجم الماء لكل زجاجة (باللتر).",
+table:{
+headers:["عدد الزجاجات","2","4","6"],
+rows:[["حجم الماء (لتر)","3","6","9"]]
+},
+a:["1.5","1.5 لتر","١.٥"],why:"المعدل الثابت = 3 ÷ 2 = 1.5 لتر لكل زجاجة."},
+
+{type:"mc",q:"هل يتناسب حجم الماء مع عدد الزجاجات في الجدول السابق؟",
+o:["نعم، لأن النسبة ثابتة وتساوي 1.5","نعم، لأن الأعداد تزيد","لا، لأنها أعداد فردية وزوجية","لا، لأن الحجم أكبر من العدد"],a:0,
+why:"3/2 = 1.5، 6/4 = 1.5، 9/6 = 1.5؛ النسبة ثابتة إذن العلاقة تناسبية."},
+
+{type:"essay",q:"مستطيلان متشابهان: أبعاد الصغير 5 سم و3 سم، وطول الكبير المناظر لـ 5 سم هو 10 سم. أوجد عرض الكبير (س).",
+a:["6","6 سم","٦"],why:"معامل القياس = 10 ÷ 5 = 2، إذن العرض س = 3 × 2 = 6 سم."},
+
+{type:"essay",q:"أوجد صورة النقطة (-4 ، 6) بتمدد مركزه نقطة الأصل وعامل مقياسه 0.5 (اكتبها بصورة س ، ص).",
+a:["-2 ، 3","-2,3","(-2، 3)","(-2,3)","-2, 3","-2 ،3"],why:"نضرب الإحداثيين في 0.5: (-4 × 0.5 ، 6 × 0.5) = (-2 ، 3)."},
+
+{type:"essay",q:"استعمل كسراً اعتيادياً (3/4) لحساب 75% من 48 ذهنياً.",
+a:["36","٣٦"],why:"75% = 3/4، و(3/4) × 48 = (48 ÷ 4) × 3 = 12 × 3 = 36."},
+
+{type:"essay",q:"قدّر 21% من 90 باستعمال 20%.",
+a:["18","١٨"],why:"نقرّب 21% إلى 20%، و20% من 90 = 0.20 × 90 = 18."},
+
+{type:"mc",q:"يشارك 18% من 300 طالب في نشاط مدرسي. أي تقدير أكثر معقولية لعدد المشاركين؟",
+o:["نحو 60 طالباً باستعمال 20%","نحو 150 طالباً باستعمال 50%","نحو 30 طالباً باستعمال 10%","نحو 180 طالباً باستعمال 60%"],a:0,
+why:"18% قريبة من 20%، و20% من 300 = 60 طالباً؛ أما 150 فتساوي 50% وهو غير معقول."},
+
+{type:"mc",q:"تغيرت كمية من 16 إلى 24 خلال ساعتين. ما معدل التغير؟",
+o:["3","4","6","8"],a:1,
+why:"(24 − 16) ÷ 2 = 8 ÷ 2 = 4 لكل ساعة."},
+
+{type:"mc",q:"مربع طول ضلعه 12 سم، تم تصغيره بتمدد عامل مقياسه 1/3. ما طول الضلع الجديد؟",
+o:["3 سم","4 سم","6 سم","36 سم"],a:1,
+why:"12 × (1/3) = 4 سم."},
+
+{type:"mc",q:"ما ناتج 10% من 270؟",
+o:["2.7","17","27","70"],a:2,
+why:"10% من 270 = 270 ÷ 10 = 27."},
+
+{type:"mc",q:"ما الكسر العشري المكافئ لـ 50%؟",
+o:["0.05","0.25","0.5","5.0"],a:2,
+why:"50% = 50/100 = 0.5."},
+
+{type:"essay",q:"إذا كان ثمن 3 دفاتر 15 ريالاً، فما المعدل الثابت للدفتر الواحد؟",
+a:["5","5 ريال","٥"],why:"15 ÷ 3 = 5 ريالات لكل دفتر."},
+
+{type:"essay",q:"أوجد صورة النقطة (3 ، -2) بتمدد مركزه نقطة الأصل وعامل مقياسه 3.",
+a:["9 ، -6","9,-6","(9، -6)","(9,-6)","9, -6","9 ،-6"],why:"نضرب الإحداثيين في 3: (3 × 3 ، -2 × 3) = (9 ، -6)."},
+
+{type:"mc",q:"مثلثان متشابهان، طول ضلع في الأول 7 سم وطول الضلع المناظر له في الثاني 21 سم. ما عامل المقياس من الأول إلى الثاني؟",
+o:["2","3","7","14"],a:1,
+why:"عامل المقياس = 21 ÷ 7 = 3."},
+
+{type:"essay",q:"استعمل كسراً اعتيادياً (1/2) لحساب 50% من 74 ذهنياً.",
+a:["37","٣٧"],why:"50% = 1/2، ونصف 74 يساوي 37."},
+
+{type:"essay",q:"قدّر 49% من 120 باستعمال 50%.",
+a:["60","٦٠"],why:"نقرّب 49% إلى 50%، و50% من 120 = 60."}
+
+]},
+
+morning:{
+title:"الاختبار الصباحي",
+questions:[
+
+{type:"mc",q:"إذا كان ثمن 7 كيلوجرامات من الأرز 56 ريالاً، فكم ثمن 4 كيلوجرامات؟",
+o:["24","28","32","36"],a:2,
+why:"سعر الكيلوجرام 8 ريالات، إذن 4 × 8 = 32."},
+
+{type:"mc",q:"ما العدد الذي يمثل 12.5% من 80؟",
+o:["5","8","10","12"],a:2,
+why:"12.5% من 80 تساوي 10."},
+
+{type:"mc",q:"أي نسبة تكافئ 5 : 8؟",
+o:["10 : 16","15 : 20","20 : 30","25 : 32"],a:0,
+why:"ضرب الطرفين في 2 يعطي 10 : 16."},
+
+{type:"mc",q:"طول ضلع مربع 9 سم، وبعد التمدد أصبح 27 سم. ما معامل القياس؟",
+o:["2","3","4","6"],a:1,
+why:"27 ÷ 9 = 3."},
+
+{type:"mc",q:"ما النسبة المئوية المكافئة للكسر 7/10؟",
+o:["7%","17%","70%","75%"],a:2,
+why:"7/10 = 70/100 = 70%."},
+
+{type:"mc",q:"إذا كانت قيمة ص تساوي 4 عندما س تساوي 2، وكانت العلاقة تناسبية طردية، فما قيمة ص عندما س تساوي 6؟",
+o:["8","10","12","16"],a:2,
+why:"معامل التناسب 2، إذن 6 × 2 = 12."},
+
+{type:"mc",q:"قرب 198 ريالاً إلى أقرب عشرة ريالات.",
+o:["180","190","200","210"],a:2,
+why:"198 أقرب إلى 200."},
+
+{type:"mc",q:"انخفضت درجة الحرارة من 25 إلى 10 درجات خلال 5 ساعات. ما معدل التغير؟",
+o:["−3","−5","3","5"],a:0,
+why:"(10 - 25) ÷ 5 = −3 درجات في الساعة."},
+
+{type:"essay",q:"احسب 15% من 600 ريال.",
+a:["90","90 ريال"],why:"10% تساوي 60 و5% تساوي 30، والمجموع 90."},
+
+{type:"essay",q:"محيط شكل أصلي 20 سم، وبعد التمدد أصبح 50 سم. احسب معامل القياس.",
+a:["2.5","٢.٥"],why:"50 ÷ 20 = 2.5."},
+
+{type:"mc",q:"تغيرت المسافة من 10 كم إلى 25 كم في 3 ساعات. ما معدل التغير؟",
+o:["3 كم/ساعة","5 كم/ساعة","8 كم/ساعة","15 كم/ساعة"],a:1,
+why:"معدل التغير = (25 − 10) ÷ 3 = 15 ÷ 3 = 5 كم/ساعة."},
+
+{type:"mc",q:"ما عامل مقياس تمدد يغيّر طول ضلع من 8 سم إلى 4 سم؟",
+o:["0.5","2","4","0.25"],a:0,
+why:"عامل المقياس = 4 ÷ 8 = 0.5."},
+
+{type:"mc",q:"ما ناتج حساب 1% من 300؟",
+o:["0.3","3","30","300"],a:1,
+why:"1% من 300 = 300 ÷ 100 = 3."},
+
+{type:"mc",q:"ما ناتج حساب 25% من 72 ذهنياً؟",
+o:["12","18","24","36"],a:1,
+why:"25% تعادل 1/4، و72 ÷ 4 = 18."},
+
+{type:"essay",q:"استعمل الجدول لإيجاد المعدل الثابت لتغير تكلفة الأقلام لكل قلم (بالريال).",
+table:{
+headers:["عدد الأقلام","2","4","6"],
+rows:[["التكلفة (ريال)","8","16","24"]]
+},
+a:["4","4 ريال","٤"],why:"المعدل الثابت = 8 ÷ 2 = 4 ريالات لكل قلم."},
+
+{type:"mc",q:"هل تتناسب التكلفة مع عدد الأقلام في الجدول السابق؟",
+o:["نعم، لأن النسبة ثابتة وتساوي 4","نعم، لأن الأعداد تصاعدية","لا، لأنها تبدأ بـ 2","لا، لأنها ليست أعداداً أولية"],a:0,
+why:"8/2 = 4، 16/4 = 4، 24/6 = 4؛ النسبة ثابتة إذن العلاقة تناسبية."},
+
+{type:"essay",q:"مستطيلان متشابهان: أبعاد الصغير 4 سم و2 سم، وطول الكبير المناظر لـ 4 سم هو 12 سم. أوجد عرض الكبير.",
+a:["6","6 سم","٦"],why:"معامل القياس = 12 ÷ 4 = 3، إذن العرض = 2 × 3 = 6 سم."},
+
+{type:"essay",q:"أوجد صورة النقطة (6 ، -8) بتمدد مركزه نقطة الأصل وعامل مقياسه 0.5.",
+a:["3 ، -4","3,-4","(3، -4)","(3,-4)","3, -4","3 ،-4"],why:"نضرب الإحداثيين في 0.5: (6 × 0.5 ، -8 × 0.5) = (3 ، -4)."},
+
+{type:"essay",q:"استعمل كسراً اعتيادياً (3/4) لحساب 75% من 40 ذهنياً.",
+a:["30","٣٠"],why:"75% = 3/4، و(3/4) × 40 = (40 ÷ 4) × 3 = 10 × 3 = 30."},
+
+{type:"essay",q:"قدّر 22% من 100 باستعمال 20%.",
+a:["20","٢٠"],why:"نقرّب 22% إلى 20%، و20% من 100 = 20."},
+
+{type:"mc",q:"يشارك 19% من 200 طالب في رحلة. ما التقدير المعقول لعدد الطلاب باستعمال 20%؟",
+o:["20 طالباً","40 طالباً","80 طالباً","100 طالب"],a:1,
+why:"20% من 200 = 0.20 × 200 = 40 طالباً."},
+
+{type:"mc",q:"ارتفع رصيد من 100 ريال إلى 160 ريالاً خلال 4 أسابيع. ما معدل التغير الأسبوعي؟",
+o:["10 ريالات","15 ريالاً","20 ريالاً","40 ريالاً"],a:1,
+why:"(160 − 100) ÷ 4 = 60 ÷ 4 = 15 ريالاً في الأسبوع."},
+
+{type:"mc",q:"مستطيل طوله 10 سم وعرضه 6 سم، تم تكبيره بتمدد عامل مقياسه 1.5. ما الطول الجديد؟",
+o:["12 سم","15 سم","16 سم","20 سم"],a:1,
+why:"10 × 1.5 = 15 سم."},
+
+{type:"mc",q:"ما ناتج 1% من 850؟",
+o:["0.85","8.5","85","850"],a:1,
+why:"1% من 850 = 850 ÷ 100 = 8.5."},
+
+{type:"mc",q:"ما الكسر الاعتيادي المكافئ لـ 25% في أبسط صورة؟",
+o:["1/2","1/3","1/4","3/4"],a:2,
+why:"25/100 = 1/4."},
+
+{type:"essay",q:"إذا كان ثمن 5 لترات من العصير 25 ريالاً، فما المعدل الثابت للتر الواحد؟",
+a:["5","5 ريال","٥"],why:"25 ÷ 5 = 5 ريالات لكل لتر."},
+
+{type:"essay",q:"أوجد صورة النقطة (-2 ، 5) بتمدد مركزه نقطة الأصل وعامل مقياسه 4.",
+a:["-8 ، 20","-8,20","(-8، 20)","(-8,20)","-8, 20","-8 ،20"],why:"نضرب الإحداثيين في 4: (-2 × 4 ، 5 × 4) = (-8 ، 20)."},
+
+{type:"mc",q:"مثلثان متشابهان، عامل المقياس من الأول إلى الثاني يساوي 2. إذا كان طول ضلع في الأول 9 سم، فما طول الضلع المناظر له في الثاني؟",
+o:["4.5 سم","11 سم","18 سم","27 سم"],a:2,
+why:"9 × 2 = 18 سم."},
+
+{type:"essay",q:"استعمل كسراً اعتيادياً (1/4) لحساب 25% من 64 ذهنياً.",
+a:["16","١٦"],why:"25% = 1/4، و64 ÷ 4 = 16."},
+
+{type:"essay",q:"قدّر 76% من 200 باستعمال 75% (3/4).",
+a:["150","١٥٠"],why:"76% قريبة من 75%، و(3/4) × 200 = 150."}
+
+]}
+};
+
+let current;
+
+function start(type){
+current=tests[type];
+document.getElementById("home").classList.add("hidden");
+document.getElementById("exam").classList.remove("hidden");
+document.getElementById("result").classList.add("hidden");
+document.getElementById("examTitle").textContent=current.title;
+render();
+}
+
+function home(){
+document.getElementById("exam").classList.add("hidden");
+document.getElementById("home").classList.remove("hidden");
+}
+
+function renderTable(table){
+let html=`<table class="q-table"><thead><tr>`;
+table.headers.forEach(h=>html+=`<th>${h}</th>`);
+html+=`</tr></thead><tbody>`;
+table.rows.forEach(r=>{
+html+=`<tr>`;
+r.forEach(cell=>html+=`<td>${cell}</td>`);
+html+=`</tr>`;
+});
+html+=`</tbody></table>`;
+return html;
+}
+
+function render(){
+let root=document.getElementById("questions");
+root.innerHTML="";
+const total=current.questions.length;
+
+current.questions.forEach((q,i)=>{
+
+let html=`
+<div class="question">
+<div style="color:#718399">السؤال ${i+1} من ${total}</div>
+<div class="question-title">${q.q}</div>`;
+
+if(q.table){
+html+=renderTable(q.table);
+}
+
+if(q.type==="mc"){
+html+=`<div class="options">`;
+
+q.o.forEach((option,j)=>{
+html+=`
+<label class="option">
+<input type="radio" name="q${i}" value="${j}" onchange="update()">
+<span>${option}</span>
+</label>`;
+});
+
+html+="</div>";
+
+}else{
+
+html+=`
+<strong>اكتب إجابتك:</strong>
+<input class="answer" id="answer${i}" placeholder="اكتب الناتج هنا" oninput="update()">
+
+<strong>أو استخدم القلم الإلكتروني للحل:</strong>
+<canvas id="pad${i}"></canvas>
+
+<div class="tools">
+<button type="button" class="secondary" onclick="clearPad(${i})">مسح الكتابة</button>
+</div>
+`;
+
+}
+
+html+=`<div id="feedback${i}"></div></div>`;
+root.innerHTML+=html;
+
+if(q.type==="essay"){
+setTimeout(()=>setupCanvas(i),0);
+}
+
+});
+
+update();
+}
+
+function setupCanvas(i){
+let c=document.getElementById("pad"+i);
+if(!c)return;
+let ctx=c.getContext("2d");
+c.width=c.offsetWidth;
+c.height=160;
+ctx.lineWidth=3;
+ctx.lineCap="round";
+ctx.strokeStyle="#153e68";
+let drawing=false;
+
+function point(e){
+let r=c.getBoundingClientRect();
+return [e.clientX-r.left,e.clientY-r.top];
+}
+
+c.addEventListener("pointerdown",e=>{
+drawing=true;
+c.setPointerCapture(e.pointerId);
+let p=point(e);
+ctx.beginPath();
+ctx.moveTo(...p);
+});
+
+c.addEventListener("pointermove",e=>{
+if(!drawing)return;
+let p=point(e);
+ctx.lineTo(...p);
+ctx.stroke();
+});
+
+c.addEventListener("pointerup",()=>drawing=false);
+c.addEventListener("pointercancel",()=>drawing=false);
+}
+
+function clearPad(i){
+let c=document.getElementById("pad"+i);
+if(!c)return;
+c.getContext("2d").clearRect(0,0,c.width,c.height);
+}
+
+function update(){
+let answered=0;
+const total=current.questions.length;
+current.questions.forEach((q,i)=>{
+if(q.type==="mc"){
+if(document.querySelector(`input[name="q${i}"]:checked`))answered++;
+}else{
+if(document.getElementById("answer"+i).value.trim())answered++;
+}
+});
+document.getElementById("counter").textContent=`تمت الإجابة عن ${answered} من ${total}`;
+document.getElementById("bar").style.width=(answered/total*100)+"%";
+}
+
+function normalize(s){
+return s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+.replace(/٫/g,".")
+.replace(/[()（）]/g,"")
+.replace(/،/g,",")
+.replace(/ريال|ريالات|سم|مربع|كم\/ساعة|كم|لتر/g,"")
+.replace(/\s+/g,"").trim().toLowerCase();
+}
+
+function correctExam(){
+let score=0;
+const total=current.questions.length;
+
+current.questions.forEach((q,i)=>{
+let correct=false;
+
+if(q.type==="mc"){
+let selected=document.querySelector(`input[name="q${i}"]:checked`);
+correct=selected && Number(selected.value)===q.a;
+}else{
+let value=normalize(document.getElementById("answer"+i).value);
+correct=q.a.some(a=>normalize(a)===value);
+}
+
+if(correct)score++;
+
+let fb=document.getElementById("feedback"+i);
+fb.className="feedback "+(correct?"good":"bad");
+fb.innerHTML=(correct?"✓ إجابة صحيحة":"✗ إجابة غير صحيحة")+
+"<br>"+q.why+
+(q.type==="essay"?"<br><small>ملاحظة: التصحيح الآلي يعتمد على الإجابة المكتوبة في الحقل، وليس على الكتابة بالقلم.</small>":"");
+});
+
+let pct=Math.round(score/total*100);
+let result=document.getElementById("result");
+result.classList.remove("hidden");
+result.innerHTML=`
+<h2>انتهى الاختبار</h2>
+<strong>${score} / ${total}</strong>
+<p>النسبة: ${pct}%</p>
+<button onclick="window.scrollTo({top:0,behavior:'smooth'})">مراجعة الإجابات</button>
+`;
+result.scrollIntoView({behavior:"smooth"});
+}
+
+</script>
+</body>
+</html>
